@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GYS Deneme Sınavları</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 80px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .menu-container, .quiz-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      width: 100%;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .menu-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: left;
+      cursor: pointer;
+      background: linear-gradient(135deg, #007bff, #0056b3);
+      color: white;
+    }
+
+    .menu-btn.locked {
+      background: linear-gradient(135deg, #6c757d, #495057);
+      cursor: not-allowed;
+      order: 999;
+      opacity: 0.85;
+    }
+
+    .wrong-menu-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: left;
+      cursor: pointer;
+      background: linear-gradient(135deg, #dc3545, #a71d2a);
+      color: white;
+      order: 9999;
+      animation: wrongBlink 10s infinite;
+    }
+
+    @keyframes wrongBlink {
+      0%, 45% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 rgba(220,53,69,0);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(1.02);
+        box-shadow: 0 0 18px rgba(220,53,69,0.45);
+      }
+      55%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 rgba(220,53,69,0);
+      }
+    }
+
+    .quiz-container {
+      display: none;
+      position: relative;
+      padding-top: 85px;
+      min-height: 100vh;
+    }
+
+    .progress-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 6px;
+      background: #28a745;
+      transition: 0.3s;
+      width: 0%;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .main-menu-btn {
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: calc(1rem + 4pt);
+      color: #333;
+      padding: 5px 0;
+    }
+
+    .header-info {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-right: 110px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+
+    .header-subject {
+      font-weight: normal;
+      color: #777;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .retry-badge {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffe69c;
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .question-title {
+      margin-top: 0;
+      margin-bottom: 16px;
+      line-height: 1.45;
+      font-size: 1.2rem;
+      color: #222;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 16px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      border: 2px solid #e9ecef;
+      background: #f8f9fa;
+      text-align: left;
+      cursor: pointer;
+      font-size: 1.05rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+      position: relative;
+    }
+
+    .option-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      background: #d4edda !important;
+      border-color: #28a745 !important;
+      color: #155724 !important;
+      font-weight: bold;
+    }
+
+    .option-btn.wrong {
+      background: #f8d7da !important;
+      border-color: #dc3545 !important;
+      color: #721c24 !important;
+      font-weight: bold;
+    }
+
+    .tick {
+      display: inline-block;
+      margin-left: 10px;
+      color: #1f9d45;
+      font-weight: bold;
+      opacity: 0;
+      transform: scale(0.4);
+    }
+
+    .tick.show {
+      animation: popTick 0.45s ease forwards;
+    }
+
+    @keyframes popTick {
+      0%   { opacity: 0; transform: scale(0.4); }
+      60%  { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .explanation {
+      display: none;
+      margin-top: 20px;
+      padding: 15px;
+      background: #eaf2f8;
+      border-left: 5px solid #2980b9;
+      border-radius: 8px;
+      line-height: 1.5;
+    }
+
+    .nav-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 25px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 18px;
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .next-btn { background: #007bff; }
+    .prev-btn {
+      background: #e9ecef;
+      color: #dc3545 !important;
+      border: 1px solid #ddd;
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+      color: #666;
+      font-weight: bold;
+      font-size: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .disclaimer-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: #fdfdfd;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      color: #888;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .disclaimer-title {
+      display: block;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+    }
+
+    .source-tag {
+      position: fixed;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.05);
+      color: #777;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      z-index: 9999;
+    }
+
+    .reset-set-btn {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background: #ffc107;
+      border: none;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.8rem;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    @media (max-width: 480px) {
+      .quiz-container {
+        padding-top: 110px;
+      }
+
+      .header-info {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        padding-right: 104px;
+        align-items: flex-start;
+      }
+
+      .header-left {
+        display: block;
+        padding-right: 6px;
+      }
+
+      .main-menu-btn {
+        display: block;
+        font-size: 0.95rem;
+        padding: 0;
+        margin-bottom: 6px;
+      }
+
+      .header-subject {
+        display: block;
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.3;
+        max-width: 100%;
+      }
+
+      .question-title {
+        font-size: 1.05rem;
+      }
+
+      .option-btn {
+        font-size: 1rem;
+        padding: 14px;
+      }
+
+      .reset-set-btn {
+        top: 12px;
+        right: 12px;
+        font-size: 0.75rem;
+        padding: 7px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="menuContainer" class="menu-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px;">
+      <h1 id="mainTitle" style="margin:0;">GYS Deneme Sınavları</h1>
+      <button onclick="clearAllStatistics()" style="background:#dc3545; color:white; border:none; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:0.75rem;">
+        Verileri Sıfırla
+      </button>
+<button onclick="shuffleAllQuestions()" style="background:#28a745;color:white;border:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:0.75rem;">Soruları Karıştır</button>
+
+    </div>
+
+    <div id="menuGrid" class="menu-grid"></div>
+
+    <div class="disclaimer-box">
+      <span class="disclaimer-title">⚠️ Önemli Uyarı</span>
+      Bu sistemde yer alan içerikler yalnızca eğitim amaçlıdır. İçeriklerin kullanımından doğabilecek doğrudan veya dolaylı hiçbir sorumluluk kabul edilmez. Tüm kullanım sorumluluğu kullanıcıya aittir.
+    </div>
+  </div>
+
+  <div id="quizContainer" class="quiz-container">
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="header-info">
+      <div class="header-left">
+        <button onclick="showMenu()" class="main-menu-btn">☰ Ana Menü</button>
+        <span id="headerSubject" class="header-subject"></span>
+      </div>
+    </div>
+
+    <button onclick="resetCurrentSet()" class="reset-set-btn">Seti Sıfırla</button>
+
+    <div id="retryBadge" class="retry-badge">Yalnış cevaplanan soru</div>
+    <h2 id="questionText" class="question-title">...</h2>
+
+    <div id="optionsArea"></div>
+
+    <div class="quiz-footer">
+      <div id="footerLeft">Kalan: 0</div>
+      <div id="footerRight">0 / 0</div>
+    </div>
+
+    <div id="explanationArea" class="explanation"></div>
+
+    <div class="nav-controls">
+      <button id="prevBtn" class="nav-btn prev-btn" onclick="goBack()" style="visibility:hidden;">❮ Önceki</button>
+      <button id="nextBtn" class="nav-btn next-btn" onclick="goForward()" style="visibility:hidden;">Yeni Soru ❯</button>
+    </div>
+  </div>
+</div>
+
+<div class="source-tag" id="sourceTag">Kaynak: yapayzeka/ balik_besleme_ve_yem_teknolojisi_versiyon_1</div>
+
+<script>
+  const BASE_SUBJECT = "GYS Deneme Sınavları";
+  const VERSION_NUMBER = 1;
+
+  function buildVersionName(base, version) {
+    return `${base} Versiyon ${version}`;
+  }
+
+  function buildVersionSlug(base, version) {
+    return `${base.toLowerCase().replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")}_versiyon_${version}`;
+  }
+
+  const CURRENT_SUBJECT = BASE_SUBJECT;
+  const VERSION_SLUG = buildVersionSlug(BASE_SUBJECT, VERSION_NUMBER);
+  const SOURCE_TEXT = `Kaynak: GYS Deneme Sınavları 1-2-3 + GYS Akademi 50 soru cevaplı havuz`;
+  const QUESTIONS_PER_SET = 50;
+
+  const questions = [
+  {
+    "q": "Anayasaya göre Türkiye Devleti’nin şekli aşağıdakilerden hangisidir?",
+    "o": ["Cumhuriyet", "Federasyon", "Monarşi", "Meşrutiyet"],
+    "c": 0,
+    "e": "Doğru cevap: A — Cumhuriyet"
+  },
+  {
+    "q": "Anayasaya göre egemenlik kayıtsız şartsız kime aittir?",
+    "o": ["Bakanlar Kuruluna", "Cumhurbaşkanına", "Millete", "TBMM’ye"],
+    "c": 2,
+    "e": "Doğru cevap: C — Millete"
+  },
+  {
+    "q": "Anayasaya göre yasama yetkisi kime aittir?",
+    "o": ["Cumhurbaşkanı", "Danıştay", "Bakanlıklar", "TBMM"],
+    "c": 3,
+    "e": "Doğru cevap: D — TBMM"
+  },
+  {
+    "q": "Anayasaya göre yargı yetkisi Türk Milleti adına kimlerce kullanılır?",
+    "o": ["Valilikler", "Bağımsız ve tarafsız mahkemeler", "Belediyeler", "Bakanlıklar"],
+    "c": 1,
+    "e": "Doğru cevap: B — Bağımsız ve tarafsız mahkemeler"
+  },
+  {
+    "q": "Su ürünleri kaynaklarının korunması ve sürdürülebilir işletilmesi hangi birimin görev alanındadır?",
+    "o": ["Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Tarım Reformu Genel Müdürlüğü", "Su Yönetimi Genel Müdürlüğü", "Hayvancılık Genel Müdürlüğü"],
+    "c": 0,
+    "e": "Doğru cevap: A — Balıkçılık ve Su Ürünleri Genel Müdürlüğü"
+  },
+  {
+    "q": "Su havzalarının korunması ve su kaynaklarının yönetimi hangi birimle daha doğrudan ilgilidir?",
+    "o": ["Hukuk Hizmetleri Genel Müdürlüğü", "Su Yönetimi Genel Müdürlüğü", "Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Personel Genel Müdürlüğü"],
+    "c": 1,
+    "e": "Doğru cevap: B — Su Yönetimi Genel Müdürlüğü"
+  },
+  {
+    "q": "Gıda güvenilirliği, veteriner hizmetleri ve yem güvenliği hangi birime aittir?",
+    "o": ["Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Tarım Reformu Genel Müdürlüğü", "Gıda ve Kontrol Genel Müdürlüğü", "Eğitim ve Yayın Dairesi Başkanlığı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Gıda ve Kontrol Genel Müdürlüğü"
+  },
+  {
+    "q": "Bitkisel üretim ve tohumculuk politikaları hangi birimin görev alanındadır?",
+    "o": ["Tarımsal Araştırmalar ve Politikalar Genel Müdürlüğü", "Personel Genel Müdürlüğü", "Bitkisel Üretim Genel Müdürlüğü", "Gıda ve Kontrol Genel Müdürlüğü"],
+    "c": 2,
+    "e": "Doğru cevap: C — Bitkisel Üretim Genel Müdürlüğü"
+  },
+  {
+    "q": "657 sayılı DMK’ya göre devlet memurları aşağıdakilerden hangisini yapamaz?",
+    "o": ["Ticaret ve kazanç getirici faaliyette bulunmak", "Dilekçe vermek", "Sendikaya üye olmak", "İzin kullanmak"],
+    "c": 0,
+    "e": "Doğru cevap: A — Ticaret ve kazanç getirici faaliyette bulunmak"
+  },
+  {
+    "q": "Kademe ilerlemesi için temel şartlardan biri hangisidir?",
+    "o": ["Siyasi partiye üye olmak", "Her yıl sınava girmek", "Aday memur olmak", "Bulunduğu kademede en az bir yıl çalışmış olmak"],
+    "c": 3,
+    "e": "Doğru cevap: D — Bulunduğu kademede en az bir yıl çalışmış olmak"
+  },
+  {
+    "q": "Devlet memurluğundan çıkarma cezası hangi kurul tarafından verilir?",
+    "o": ["Atamaya yetkili amir", "Disiplin amiri", "İlçe müdürü", "Yüksek disiplin kurulu"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yüksek disiplin kurulu"
+  },
+  {
+    "q": "Bilgi edinme başvuruları kural olarak kaç iş günü içinde cevaplandırılır?",
+    "o": ["7", "10", "15", "30"],
+    "c": 2,
+    "e": "Doğru cevap: C — 15"
+  },
+  {
+    "q": "Bilgi edinme talebi reddedilen başvuru sahibi kaç gün içinde Kurula itiraz edebilir?",
+    "o": ["7", "30", "15", "10"],
+    "c": 2,
+    "e": "Doğru cevap: C — 15"
+  },
+  {
+    "q": "4982 sayılı Kanuna göre bilgi edinme hakkından kimler yararlanabilir?",
+    "o": ["Yalnız kamu görevlileri", "Herkes", "Yalnız şirketler", "Yalnız avukatlar"],
+    "c": 1,
+    "e": "Doğru cevap: B — Herkes"
+  },
+  {
+    "q": "Elektronik ortamda belge üretip yönetmeyi sağlayan sistem hangisidir?",
+    "o": ["UYAP", "EBYS", "DETSİS", "KEP"],
+    "c": 1,
+    "e": "Doğru cevap: B — EBYS"
+  },
+  {
+    "q": "Resmî yazışmalarda “İlgi” bölümü ne için kullanılır?",
+    "o": ["Paraf listesini belirtmek için", "Dağıtımı kaldırmak için", "Ekleri imzalamak için", "Önceki yazı veya belge bağlantısını göstermek için"],
+    "c": 3,
+    "e": "Doğru cevap: D — Önceki yazı veya belge bağlantısını göstermek için"
+  },
+  {
+    "q": "Unvan değişikliği sınavının temel amacı nedir?",
+    "o": ["Öğrenimle kazanılan unvanlara ilişkin kadrolara atanacakları belirlemek", "Her personeli doğrudan yükseltmek", "Sicil dosyasını kapatmak", "Emeklilik yaşını düşürmek"],
+    "c": 0,
+    "e": "Doğru cevap: A — Öğrenimle kazanılan unvanlara ilişkin kadrolara atanacakları belirlemek"
+  },
+  {
+    "q": "GY/ÜD sınavlarına başvuruda ne dikkate alınır?",
+    "o": ["İlan edilen kadro ve başvuru şartları", "Sadece hizmet binası", "Yalnız adayın isteği", "Siyasi tercih"],
+    "c": 0,
+    "e": "Doğru cevap: A — İlan edilen kadro ve başvuru şartları"
+  },
+  {
+    "q": "Milli egemenlik ve halkın yönetime katılması hangi ilkeyle doğrudan ilgilidir?",
+    "o": ["Devletçilik", "Laiklik", "Cumhuriyetçilik", "İnkılapçılık"],
+    "c": 2,
+    "e": "Doğru cevap: C — Cumhuriyetçilik"
+  },
+  {
+    "q": "Din ve devlet işlerinin ayrılmasını ifade eden ilke hangisidir?",
+    "o": ["Devletçilik", "Halkçılık", "Milliyetçilik", "Laiklik"],
+    "c": 3,
+    "e": "Doğru cevap: D — Laiklik"
+  },
+  {
+    "q": "Yem dönüşüm oranının düşük olması neyi gösterir?",
+    "o": ["Yemin iyi değerlendirildiğini", "Hastalık oranının arttığını", "Üretimin durduğunu", "Suyun kirlendiğini"],
+    "c": 0,
+    "e": "Doğru cevap: A — Yemin iyi değerlendirildiğini"
+  },
+  {
+    "q": "Alabalık yemlerinde protein oranı genellikle hangi düzeydedir?",
+    "o": ["%10-15", "%30-45", "%70-80", "%5-10"],
+    "c": 1,
+    "e": "Doğru cevap: B — %30-45"
+  },
+  {
+    "q": "Aşırı yemleme neye neden olabilir?",
+    "o": ["Su kalitesinin bozulmasına", "Oksijenin sürekli artmasına", "Yem maliyetinin düşmesine", "Hastalık riskinin tamamen kalkmasına"],
+    "c": 0,
+    "e": "Doğru cevap: A — Su kalitesinin bozulmasına"
+  },
+  {
+    "q": "Yemleme oranı belirlenirken özellikle ne dikkate alınır?",
+    "o": ["Havuz rengi", "Araç plakası", "Personel sayısı", "Su sıcaklığı ve balık ağırlığı"],
+    "c": 3,
+    "e": "Doğru cevap: D — Su sıcaklığı ve balık ağırlığı"
+  },
+  {
+    "q": "Balık yemlerinde enerji yetersizliğinde ne görülebilir?",
+    "o": ["Büyümenin hızlanması", "Hastalıkların tamamen önlenmesi", "Proteinin enerji amacıyla kullanılması", "Oksijenin artması"],
+    "c": 2,
+    "e": "Doğru cevap: C — Proteinin enerji amacıyla kullanılması"
+  },
+  {
+    "q": "Lernaea parazitinin ayırt edici özelliği hangisidir?",
+    "o": ["Ağız kızarıklığı", "Çapa benzeri tutunma organı", "Beyaz nokta görünümü", "Pamuksu tabaka"],
+    "c": 1,
+    "e": "Doğru cevap: B — Çapa benzeri tutunma organı"
+  },
+  {
+    "q": "Saprolegnia enfeksiyonunda tipik görünüm hangisidir?",
+    "o": ["Pullarda sararma", "Solungaçta çapa", "Pamuksu mantarlaşma", "Kaslarda siyah çizgi"],
+    "c": 2,
+    "e": "Doğru cevap: C — Pamuksu mantarlaşma"
+  },
+  {
+    "q": "Dactylogyrus paraziti en çok hangi organda görülür?",
+    "o": ["Solungaç", "Böbrek", "Karaciğer", "Kalp"],
+    "c": 0,
+    "e": "Doğru cevap: A — Solungaç"
+  },
+  {
+    "q": "VHS hastalığı hangi hastalık grubundadır?",
+    "o": ["Paraziter", "Bakteriyel", "Viral", "Mantarsal"],
+    "c": 2,
+    "e": "Doğru cevap: C — Viral"
+  },
+  {
+    "q": "Alabalık yetiştiriciliğinde en önemli gider kalemi genellikle hangisidir?",
+    "o": ["Büro gideri", "Reklam gideri", "Araç boyası", "Yem gideri"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yem gideri"
+  },
+  {
+    "q": "Kârlılığı artırmanın yollarından biri hangisidir?",
+    "o": ["Su analizini bırakmak", "Hastalık kayıtlarını tutmamak", "Yem kaybını azaltmak", "Stok yoğunluğunu ölçmeden artırmak"],
+    "c": 2,
+    "e": "Doğru cevap: C — Yem kaybını azaltmak"
+  },
+  {
+    "q": "Birim maliyet neyle doğrudan ilişkilidir?",
+    "o": ["Yalnız havuz rengiyle", "Yalnız personel kıyafetiyle", "Sadece etiket boyuyla", "Toplam gider ve üretim miktarıyla"],
+    "c": 3,
+    "e": "Doğru cevap: D — Toplam gider ve üretim miktarıyla"
+  },
+  {
+    "q": "Yem dönüşüm oranının yükselmesi işletme ekonomisini nasıl etkiler?",
+    "o": ["Üretim riskini sıfırlar", "Kârlılığı kesin artırır", "Maliyeti artırır", "Yem giderini azaltır"],
+    "c": 2,
+    "e": "Doğru cevap: C — Maliyeti artırır"
+  },
+  {
+    "q": "Yasak dönemlerin temel amacı nedir?",
+    "o": ["İthalatı azaltmak", "Pazar rengini belirlemek", "Üreme stoklarını korumak", "Yem fiyatını artırmak"],
+    "c": 2,
+    "e": "Doğru cevap: C — Üreme stoklarını korumak"
+  },
+  {
+    "q": "Boy yasağının temel amacı nedir?",
+    "o": ["Küçük bireylerin avlanmasını önlemek", "Tüketimi azaltmak", "Nakliyeyi hızlandırmak", "Depolamayı kolaylaştırmak"],
+    "c": 0,
+    "e": "Doğru cevap: A — Küçük bireylerin avlanmasını önlemek"
+  },
+  {
+    "q": "Ruhsatsız su ürünleri avcılığında genel olarak hangi işlem uygulanır?",
+    "o": ["Terfi", "Ruhsat muafiyeti", "Teşvik ödemesi", "İdari yaptırım"],
+    "c": 3,
+    "e": "Doğru cevap: D — İdari yaptırım"
+  },
+  {
+    "q": "Sürdürülebilir kullanım için hangisi gereklidir?",
+    "o": ["Üreme döneminde avın artırılması", "Av yasaklarına uyulması", "Denetimlerin kaldırılması", "Küçük boy avcılığın teşvik edilmesi"],
+    "c": 1,
+    "e": "Doğru cevap: B — Av yasaklarına uyulması"
+  },
+  {
+    "q": "Denetimlerin temel amacı nedir?",
+    "o": ["Sadece fiyat belirlemek", "Yem reçetesi yazmak", "Havuz temizliği yapmak", "Kaynakların korunması ve kurallara uyulmasının sağlanması"],
+    "c": 3,
+    "e": "Doğru cevap: D — Kaynakların korunması ve kurallara uyulmasının sağlanması"
+  },
+  {
+    "q": "HACCP’de kritik kontrol noktalarının belirlenmesinin amacı nedir?",
+    "o": ["Yem tüketimini artırmak", "Satışı artırmak", "Gıda güvenliği tehlikelerini kontrol altına almak", "Balık rengini değiştirmek"],
+    "c": 2,
+    "e": "Doğru cevap: C — Gıda güvenliği tehlikelerini kontrol altına almak"
+  },
+  {
+    "q": "Histamin oluşumu en çok hangi durumda hızlanır?",
+    "o": ["Hijyenik paketleme", "Uygun olmayan sıcaklıkta bekletme", "Hızlı dondurma", "Soğuk zincirin korunması"],
+    "c": 1,
+    "e": "Doğru cevap: B — Uygun olmayan sıcaklıkta bekletme"
+  },
+  {
+    "q": "TVB-N analizi balıkçılık ürünlerinde daha çok neyle ilgilidir?",
+    "o": ["Havuz derinliği", "Su sertliği", "Tazelik/bozulma durumu", "Tuzluluk oranı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Tazelik/bozulma durumu"
+  },
+  {
+    "q": "Atık depoları nasıl olmalıdır?",
+    "o": ["Temizlik gerektirmemelidir", "Haşere ve bulaşmayı önleyecek şekilde düzenlenmelidir", "Açık ve kontrolsüz olmalıdır", "Üretim alanıyla karışık olmalıdır"],
+    "c": 1,
+    "e": "Doğru cevap: B — Haşere ve bulaşmayı önleyecek şekilde düzenlenmelidir"
+  },
+  {
+    "q": "Ötrofikasyona en fazla katkı sağlayan maddeler hangileridir?",
+    "o": ["Azot ve fosfor", "Oksijen ve helyum", "Sodyum ve klor", "Kum ve çakıl"],
+    "c": 0,
+    "e": "Doğru cevap: A — Azot ve fosfor"
+  },
+  {
+    "q": "Endüstriyel atıklar su ortamında hangi riski artırabilir?",
+    "o": ["Tuzun tamamen yok olması", "Doğal oksijen artışı", "Ağır metal kirliliği", "Su berraklığının kalıcı artışı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Ağır metal kirliliği"
+  },
+  {
+    "q": "Organik madde yükünün artması öncelikle neyi etkiler?",
+    "o": ["Sertliği tamamen yok eder", "pH’ı her zaman sabitler", "Çözünmüş oksijeni azaltabilir", "Oksijeni sürekli artırır"],
+    "c": 2,
+    "e": "Doğru cevap: C — Çözünmüş oksijeni azaltabilir"
+  },
+  {
+    "q": "Su kirliliğini önlemede temel yaklaşım nedir?",
+    "o": ["Kirletici kaynağın kontrol edilmesi", "Denetimin kaldırılması", "Ölçüm yapılmaması", "Atığın doğrudan suya verilmesi"],
+    "c": 0,
+    "e": "Doğru cevap: A — Kirletici kaynağın kontrol edilmesi"
+  },
+  {
+    "q": "Çözünmüş oksijenin düşmesi balıklarda ilk olarak neye yol açabilir?",
+    "o": ["Hızlı büyüme", "Yemden yararlanmanın artması", "Hastalıkların azalması", "Yüzeye çıkma ve stres"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yüzeye çıkma ve stres"
+  },
+  {
+    "q": "Amonyak toksisitesi hangi koşulda artar?",
+    "o": ["Oksijen arttığında", "pH ve sıcaklık yükseldiğinde", "pH düştüğünde ve sıcaklık azaldığında", "Su tamamen durgun olmadığında"],
+    "c": 1,
+    "e": "Doğru cevap: B — pH ve sıcaklık yükseldiğinde"
+  },
+  {
+    "q": "Nitrit zehirlenmesi daha çok hangi soruna neden olur?",
+    "o": ["Protein oranının artmasına", "Pulların çoğalmasına", "Kanın oksijen taşıma kapasitesinin azalmasına", "Yemin sindirimini hızlandırmasına"],
+    "c": 2,
+    "e": "Doğru cevap: C — Kanın oksijen taşıma kapasitesinin azalmasına"
+  },
+  {
+    "q": "Alkalinite su kalitesi bakımından neyi ifade eder?",
+    "o": ["Suyun yem içeriğini", "Suyun tamponlama kapasitesini", "Balığın yaşını", "Hastalığın adını"],
+    "c": 1,
+    "e": "Doğru cevap: B — Suyun tamponlama kapasitesini"
+  },
+  {
+    "q": "Anayasaya göre yürütme yetkisi ve görevi kime aittir?",
+    "o": ["TBMM", "Cumhurbaşkanı", "Danıştay", "Sayıştay"],
+    "c": 1,
+    "e": "Doğru cevap: B — Cumhurbaşkanı"
+  },
+  {
+    "q": "Temel hak ve hürriyetler hangi yolla sınırlandırılabilir?",
+    "o": ["Kanunla", "Yönetmelikle", "Sözlü emirle", "Genelgeyle"],
+    "c": 0,
+    "e": "Doğru cevap: A — Kanunla"
+  },
+  {
+    "q": "Anayasaya göre Türkiye Cumhuriyeti’nin nitelikleri arasında hangisi vardır?",
+    "o": ["Teokratik imparatorluk", "Sosyal hukuk devleti", "Mutlak monarşi", "Federal krallık"],
+    "c": 1,
+    "e": "Doğru cevap: B — Sosyal hukuk devleti"
+  },
+  {
+    "q": "Temel hakların sınırlandırılmasında aşağıdaki ilkelerden hangisine uyulur?",
+    "o": ["Keyfilik", "Ayrımcılık", "İmtiyaz", "Ölçülülük"],
+    "c": 3,
+    "e": "Doğru cevap: D — Ölçülülük"
+  },
+  {
+    "q": "Hayvansal üretim politikaları ve hayvan yetiştiriciliğiyle doğrudan ilgili birim hangisidir?",
+    "o": ["Su Yönetimi Genel Müdürlüğü", "Tarım Reformu Genel Müdürlüğü", "Hayvancılık Genel Müdürlüğü", "Personel Genel Müdürlüğü"],
+    "c": 2,
+    "e": "Doğru cevap: C — Hayvancılık Genel Müdürlüğü"
+  },
+  {
+    "q": "Bakanlığın dava ve icra işlerini takip eden birim hangisidir?",
+    "o": ["Özel Kalem Müdürlüğü", "Hukuk Hizmetleri Genel Müdürlüğü", "Bitkisel Üretim Genel Müdürlüğü", "Destek Hizmetleri Dairesi Başkanlığı"],
+    "c": 1,
+    "e": "Doğru cevap: B — Hukuk Hizmetleri Genel Müdürlüğü"
+  },
+  {
+    "q": "Kırsal kalkınma ve tarım arazilerinin değerlendirilmesi hangi birimle ilişkilidir?",
+    "o": ["Rehberlik ve Teftiş Başkanlığı", "Gıda ve Kontrol Genel Müdürlüğü", "Su Yönetimi Genel Müdürlüğü", "Tarım Reformu Genel Müdürlüğü"],
+    "c": 3,
+    "e": "Doğru cevap: D — Tarım Reformu Genel Müdürlüğü"
+  },
+  {
+    "q": "Bakanlık personel politikalarının yürütülmesi hangi birimin görev alanındadır?",
+    "o": ["Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Personel Genel Müdürlüğü", "Doğa Koruma ve Milli Parklar Genel Müdürlüğü", "Strateji Geliştirme Başkanlığı"],
+    "c": 1,
+    "e": "Doğru cevap: B — Personel Genel Müdürlüğü"
+  },
+  {
+    "q": "Konusu suç teşkil eden emir için aşağıdakilerden hangisi doğrudur?",
+    "o": ["Her durumda uygulanır", "Hiçbir suretle yerine getirilmez", "Sözlü verilirse uygulanır", "Yazılı verilirse uygulanır"],
+    "c": 1,
+    "e": "Doğru cevap: B — Hiçbir suretle yerine getirilmez"
+  },
+  {
+    "q": "Devlet memurları siyasi partilere üye olabilir mi?",
+    "o": ["Hayır, olamaz", "Evet, serbesttir", "Sadece ilçe düzeyinde olabilir", "Amir izin verirse olabilir"],
+    "c": 0,
+    "e": "Doğru cevap: A — Hayır, olamaz"
+  },
+  {
+    "q": "Devlet memurlarının tarafsızlık yükümlülüğü neyi ifade eder?",
+    "o": ["Grev yapmak", "Özel sektörde çalışmak", "Siyasi ayrım yapmamak", "Ticaret yapmak"],
+    "c": 2,
+    "e": "Doğru cevap: C — Siyasi ayrım yapmamak"
+  },
+  {
+    "q": "Bilgi veya belgenin başka bir birimden sağlanması gereken hâllerde cevap süresi en fazla kaç iş gününe uzayabilir?",
+    "o": ["45", "15", "30", "20"],
+    "c": 2,
+    "e": "Doğru cevap: C — 30"
+  },
+  {
+    "q": "Bilgi edinme başvurusu hangi yolla yapılabilir?",
+    "o": ["Yalnız noter kanalıyla", "Sadece telefonla", "Sadece sözlü beyanla", "Dilekçe veya elektronik ortam yoluyla"],
+    "c": 3,
+    "e": "Doğru cevap: D — Dilekçe veya elektronik ortam yoluyla"
+  },
+  {
+    "q": "Talebin konusu açık değilse kurum ne yapabilir?",
+    "o": ["Başvuru sahibinden açıklayıcı bilgi isteyebilir", "Her durumda ceza verir", "Hiç işlem yapmaz", "Başvuruyu yargıya gönderir"],
+    "c": 0,
+    "e": "Doğru cevap: A — Başvuru sahibinden açıklayıcı bilgi isteyebilir"
+  },
+  {
+    "q": "Güvenli elektronik imza ile imzalanan belgeler için hangisi doğrudur?",
+    "o": ["Resmî belge sayılmaz", "Ayrıca ıslak imza ile imzalanmaz", "Mutlaka renkli çıktı alınır", "Sadece kurum içinde geçerlidir"],
+    "c": 1,
+    "e": "Doğru cevap: B — Ayrıca ıslak imza ile imzalanmaz"
+  },
+  {
+    "q": "Resmî yazışmalarda “Olur” bölümü hangi amaçla kullanılır?",
+    "o": ["Onay alınması gereken durumlarda", "Yazıyı arşivden silmek için", "Parafı kaldırmak için", "Ekleri numaralandırmak için"],
+    "c": 0,
+    "e": "Doğru cevap: A — Onay alınması gereken durumlarda"
+  },
+  {
+    "q": "Unvan değişikliği suretiyle atanacaklarda temel olarak ne aranır?",
+    "o": ["Öğrenim durumuna uygun unvan için sınavda başarılı olmak", "Siyasi parti üyeliği", "Doğrudan atanmak", "Sadece sözlü beyan"],
+    "c": 0,
+    "e": "Doğru cevap: A — Öğrenim durumuna uygun unvan için sınavda başarılı olmak"
+  },
+  {
+    "q": "Başarı sıralamasında öncelikle hangi puan dikkate alınır?",
+    "o": ["Yaş", "Yazılı sınav puanı", "Başvuru tarihi", "Hizmet binasına yakınlık"],
+    "c": 1,
+    "e": "Doğru cevap: B — Yazılı sınav puanı"
+  },
+  {
+    "q": "Halkçılık ilkesi neyi esas alır?",
+    "o": ["Saltanatı", "Dinî yönetimi", "Kanun önünde eşitliği ve ayrıcalıksız toplumu", "Sınıf üstünlüğünü"],
+    "c": 2,
+    "e": "Doğru cevap: C — Kanun önünde eşitliği ve ayrıcalıksız toplumu"
+  },
+  {
+    "q": "Devletçilik ilkesi hangi anlayışla ilgilidir?",
+    "o": ["Devletin ekonomide düzenleyici rolü", "Irk üstünlüğü", "Din devleti", "Mandacılık"],
+    "c": 0,
+    "e": "Doğru cevap: A — Devletin ekonomide düzenleyici rolü"
+  },
+  {
+    "q": "Yem dönüşüm oranı hangi iki değişkenle doğrudan ilgilidir?",
+    "o": ["Balık türü ve araç plakası", "Su rengi ve havuz boyası", "Tüketilen yem ve canlı ağırlık artışı", "Depo alanı ve telefon sayısı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Tüketilen yem ve canlı ağırlık artışı"
+  },
+  {
+    "q": "Vitamin-mineral eksikliği neye yol açabilir?",
+    "o": ["Gelişme geriliği ve hastalıklara duyarlılık", "pH’ın her zaman düşmesi", "Oksijen artışı", "Tuzluluğun sabitlenmesi"],
+    "c": 0,
+    "e": "Doğru cevap: A — Gelişme geriliği ve hastalıklara duyarlılık"
+  },
+  {
+    "q": "Ekstrüde yemlerin avantajlarından biri nedir?",
+    "o": ["Suda daha kontrollü davranış ve yemleme takibi", "Hastalığı kesin tedavi etmesi", "Su analizini gereksiz kılması", "Oksijeni sürekli artırması"],
+    "c": 0,
+    "e": "Doğru cevap: A — Suda daha kontrollü davranış ve yemleme takibi"
+  },
+  {
+    "q": "Balık yemlerinde yağ neden önemlidir?",
+    "o": ["Balığı tuzdan koruması", "Enerji sağlaması ve esansiyel yağ asitleri içermesi", "Parazitleri öldürmesi", "Suyun pH’ını sabitlemesi"],
+    "c": 1,
+    "e": "Doğru cevap: B — Enerji sağlaması ve esansiyel yağ asitleri içermesi"
+  },
+  {
+    "q": "Balık yemlerinde proteinin temel görevi nedir?",
+    "o": ["Doku gelişimi sağlamak", "Tuz oluşturmak", "Oksijeni azaltmak", "Suyu renklendirmek"],
+    "c": 0,
+    "e": "Doğru cevap: A — Doku gelişimi sağlamak"
+  },
+  {
+    "q": "Trichodina enfestasyonları daha çok nerede görülür?",
+    "o": ["Kalp ve dalak", "Kas ve kemik", "Deri ve solungaç", "Karaciğer ve pankreas"],
+    "c": 2,
+    "e": "Doğru cevap: C — Deri ve solungaç"
+  },
+  {
+    "q": "Yersinia ruckeri hangi hastalıkla ilişkilidir?",
+    "o": ["Saprolegniasis", "Enterik kırmızı ağız hastalığı", "Beyaz benek", "Lernaeosis"],
+    "c": 1,
+    "e": "Doğru cevap: B — Enterik kırmızı ağız hastalığı"
+  },
+  {
+    "q": "IPN özellikle hangi yaş grubunda kayıplara yol açabilir?",
+    "o": ["Sadece pazarlık balıkta", "Sadece kabuklularda", "Sadece anaçlarda", "Yavru balıklarda"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yavru balıklarda"
+  },
+  {
+    "q": "Kesin tanı için en güvenilir yaklaşım nedir?",
+    "o": ["Laboratuvar incelemesi", "Sadece tuz atmak", "Sadece yem kesmek", "Sadece gözle bakmak"],
+    "c": 0,
+    "e": "Doğru cevap: A — Laboratuvar incelemesi"
+  },
+  {
+    "q": "Sabit gider aşağıdakilerden hangisine örnektir?",
+    "o": ["Yem", "İlaç", "Nakliye başına yakıt", "Kira"],
+    "c": 3,
+    "e": "Doğru cevap: D — Kira"
+  },
+  {
+    "q": "Arz artışı, talep sabitken fiyatı genellikle nasıl etkiler?",
+    "o": ["Düşürme eğilimindedir", "Yasal olarak sabitler", "Etkilemez", "Kesin artırır"],
+    "c": 0,
+    "e": "Doğru cevap: A — Düşürme eğilimindedir"
+  },
+  {
+    "q": "Kârlılık aşağıdakilerden hangisiyle hesaplanır?",
+    "o": ["Sadece personel sayısı ile", "Sadece havuz sayısı ile", "Sadece ruhsat tarihi ile", "Gelir-gider farkı ile"],
+    "c": 3,
+    "e": "Doğru cevap: D — Gelir-gider farkı ile"
+  },
+  {
+    "q": "Değişken gider aşağıdakilerden hangisidir?",
+    "o": ["Yem", "Kira", "Bina vergisi", "Ruhsat harcı"],
+    "c": 0,
+    "e": "Doğru cevap: A — Yem"
+  },
+  {
+    "q": "Av araçlarına getirilen sınırlamaların temel gerekçesi nedir?",
+    "o": ["Denetimi kaldırmak", "Her boy balığın avlanmasını sağlamak", "Üreme döneminde avı artırmak", "Seçici avcılığı ve kaynak korumayı sağlamak"],
+    "c": 3,
+    "e": "Doğru cevap: D — Seçici avcılığı ve kaynak korumayı sağlamak"
+  },
+  {
+    "q": "Yetiştiricilik tesislerinde izin ve kayıt işlemlerinin amacı nedir?",
+    "o": ["Hastalığı kesin önlemek", "Satış fiyatını sabitlemek", "Yem maliyetini tamamen kaldırmak", "Faaliyetlerin kontrol ve izlenebilirliğini sağlamak"],
+    "c": 3,
+    "e": "Doğru cevap: D — Faaliyetlerin kontrol ve izlenebilirliğini sağlamak"
+  },
+  {
+    "q": "Kontrol görevlilerinin denetim yapması hangi amaçla ilişkilidir?",
+    "o": ["Üreticiye yem satılması", "Sınırsız avcılık", "Mevzuata uygunluğun sağlanması", "Yasakların kaldırılması"],
+    "c": 2,
+    "e": "Doğru cevap: C — Mevzuata uygunluğun sağlanması"
+  },
+  {
+    "q": "Yasak dönemlerin temel amacı nedir?",
+    "o": ["Pazar rengini belirlemek", "Yem fiyatını artırmak", "Üreme stoklarını korumak", "İthalatı azaltmak"],
+    "c": 2,
+    "e": "Doğru cevap: C — Üreme stoklarını korumak"
+  },
+  {
+    "q": "Boy yasağının temel amacı nedir?",
+    "o": ["Depolamayı kolaylaştırmak", "Küçük bireylerin avlanmasını önlemek", "Nakliyeyi hızlandırmak", "Tüketimi azaltmak"],
+    "c": 1,
+    "e": "Doğru cevap: B — Küçük bireylerin avlanmasını önlemek"
+  },
+  {
+    "q": "Canlı çift kabuklu yumuşakçaların etiketinde hangisi bulunur?",
+    "o": ["Yem markası", "Personel maaşı", "Havuz derinliği", "Bilimsel tür adı"],
+    "c": 3,
+    "e": "Doğru cevap: D — Bilimsel tür adı"
+  },
+  {
+    "q": "Dondurulmuş ürünlerin çözündürülmesinde hangisi önemlidir?",
+    "o": ["Ürünün güneşte bekletilmesi", "Sıcaklığın kontrol edilmemesi", "Çözündürme suyunun uygun şekilde uzaklaştırılması", "Hijyenin önemsiz olması"],
+    "c": 2,
+    "e": "Doğru cevap: C — Çözündürme suyunun uygun şekilde uzaklaştırılması"
+  },
+  {
+    "q": "Gıda hijyeni neyi ifade eder?",
+    "o": ["Yalnız nakliye belgesini", "Tehlikenin kontrolü ve gıdanın tüketime uygunluğunun sağlanması", "Sadece ambalaj rengini", "Sadece satış fiyatını"],
+    "c": 1,
+    "e": "Doğru cevap: B — Tehlikenin kontrolü ve gıdanın tüketime uygunluğunun sağlanması"
+  },
+  {
+    "q": "Ambalaj materyalleri için hangisi doğrudur?",
+    "o": ["Mutlaka ağır olmalıdır", "Bulaşma kaynağı olmamalıdır", "Temizlenemez olmalıdır", "Gıdaya koku vermesi gerekir"],
+    "c": 1,
+    "e": "Doğru cevap: B — Bulaşma kaynağı olmamalıdır"
+  },
+  {
+    "q": "Biyolojik oksijen ihtiyacının artması neyi gösterir?",
+    "o": ["Suyun tamamen temiz olduğunu", "Sertliğin yok olduğunu", "Tuzluluğun kesin azaldığını", "Organik kirlilik yükünün arttığını"],
+    "c": 3,
+    "e": "Doğru cevap: D — Organik kirlilik yükünün arttığını"
+  },
+  {
+    "q": "Tarımsal kaynaklı kirlilikte önemli etken hangisidir?",
+    "o": ["Doğal dalga hareketi", "Rüzgâr yönü", "Güneş ışığı", "Gübre ve pestisit taşınımı"],
+    "c": 3,
+    "e": "Doğru cevap: D — Gübre ve pestisit taşınımı"
+  },
+  {
+    "q": "Petrol kirliliği hangi sonucu doğurabilir?",
+    "o": ["Oksijeni kesin artırır", "Yüzeyde film tabakası oluşturarak gaz alışverişini azaltabilir", "Alg gelişimini tamamen önler", "Balık verimini garanti artırır"],
+    "c": 1,
+    "e": "Doğru cevap: B — Yüzeyde film tabakası oluşturarak gaz alışverişini azaltabilir"
+  },
+  {
+    "q": "Arıtılmamış evsel atık su neye yol açabilir?",
+    "o": ["Suyun sürekli temizlenmesine", "Oksijenin artmasına", "Hastalıkların yok olmasına", "Organik kirlilik ve mikrobiyal risk artışına"],
+    "c": 3,
+    "e": "Doğru cevap: D — Organik kirlilik ve mikrobiyal risk artışına"
+  },
+  {
+    "q": "pH’ın ani değişmesi neye neden olabilir?",
+    "o": ["Büyümenin kesin artmasına", "Hastalıkların bitmesine", "Stres ve ölüm riskine", "Yem maliyetinin düşmesine"],
+    "c": 2,
+    "e": "Doğru cevap: C — Stres ve ölüm riskine"
+  },
+  {
+    "q": "Çözünmüş oksijen seviyesi en çok hangi faktörden etkilenir?",
+    "o": ["Nakliye belgesiyle", "Havuzun rengiyle", "Su sıcaklığı ve organik yükten", "Etiket türüyle"],
+    "c": 2,
+    "e": "Doğru cevap: C — Su sıcaklığı ve organik yükten"
+  },
+  {
+    "q": "Amonyağın iyonize olmayan formu neden önemlidir?",
+    "o": ["Tamamen zararsız olması", "Suyu otomatik temizlemesi", "Yem değerini artırması", "Balıklar için daha toksik olması"],
+    "c": 3,
+    "e": "Doğru cevap: D — Balıklar için daha toksik olması"
+  },
+  {
+    "q": "Su sertliği genel olarak hangi iyonlarla ilişkilidir?",
+    "o": ["Demir ve iyot", "Kalsiyum ve magnezyum", "Oksijen ve hidrojen", "Azot ve fosfor"],
+    "c": 1,
+    "e": "Doğru cevap: B — Kalsiyum ve magnezyum"
+  },
+  {
+    "q": "Anayasaya göre Türkiye Devleti’nin şekli aşağıdakilerden hangisidir?",
+    "o": ["Federasyon", "Cumhuriyet", "Monarşi", "Meşrutiyet"],
+    "c": 1,
+    "e": "Doğru cevap: B — Cumhuriyet"
+  },
+  {
+    "q": "Anayasaya göre egemenlik kayıtsız şartsız kime aittir?",
+    "o": ["TBMM’ye", "Cumhurbaşkanına", "Millete", "Bakanlar Kuruluna"],
+    "c": 2,
+    "e": "Doğru cevap: C — Millete"
+  },
+  {
+    "q": "Anayasaya göre yasama yetkisi kime aittir?",
+    "o": ["Danıştay", "TBMM", "Bakanlıklar", "Cumhurbaşkanı"],
+    "c": 1,
+    "e": "Doğru cevap: B — TBMM"
+  },
+  {
+    "q": "Anayasaya göre yargı yetkisi Türk Milleti adına kimlerce kullanılır?",
+    "o": ["Bağımsız ve tarafsız mahkemeler", "Bakanlıklar", "Valilikler", "Belediyeler"],
+    "c": 0,
+    "e": "Doğru cevap: A — Bağımsız ve tarafsız mahkemeler"
+  },
+  {
+    "q": "Su ürünleri kaynaklarının korunması ve sürdürülebilir işletilmesi hangi birimin görev alanındadır?",
+    "o": ["Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Tarım Reformu Genel Müdürlüğü", "Su Yönetimi Genel Müdürlüğü", "Hayvancılık Genel Müdürlüğü"],
+    "c": 0,
+    "e": "Doğru cevap: A — Balıkçılık ve Su Ürünleri Genel Müdürlüğü"
+  },
+  {
+    "q": "Su havzalarının korunması ve su kaynaklarının yönetimi hangi birimle daha doğrudan ilgilidir?",
+    "o": ["Hukuk Hizmetleri Genel Müdürlüğü", "Su Yönetimi Genel Müdürlüğü", "Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Personel Genel Müdürlüğü"],
+    "c": 1,
+    "e": "Doğru cevap: B — Su Yönetimi Genel Müdürlüğü"
+  },
+  {
+    "q": "Gıda güvenilirliği, veteriner hizmetleri ve yem güvenliği hangi birime aittir?",
+    "o": ["Gıda ve Kontrol Genel Müdürlüğü", "Eğitim ve Yayın Dairesi Başkanlığı", "Tarım Reformu Genel Müdürlüğü", "Balıkçılık ve Su Ürünleri Genel Müdürlüğü"],
+    "c": 0,
+    "e": "Doğru cevap: A — Gıda ve Kontrol Genel Müdürlüğü"
+  },
+  {
+    "q": "Bitkisel üretim ve tohumculuk politikaları hangi birimin görev alanındadır?",
+    "o": ["Bitkisel Üretim Genel Müdürlüğü", "Tarımsal Araştırmalar ve Politikalar Genel Müdürlüğü", "Personel Genel Müdürlüğü", "Gıda ve Kontrol Genel Müdürlüğü"],
+    "c": 0,
+    "e": "Doğru cevap: A — Bitkisel Üretim Genel Müdürlüğü"
+  },
+  {
+    "q": "657 sayılı DMK’ya göre devlet memurları aşağıdakilerden hangisini yapamaz?",
+    "o": ["İzin kullanmak", "Sendikaya üye olmak", "Ticaret ve kazanç getirici faaliyette bulunmak", "Dilekçe vermek"],
+    "c": 2,
+    "e": "Doğru cevap: C — Ticaret ve kazanç getirici faaliyette bulunmak"
+  },
+  {
+    "q": "Kademe ilerlemesi için temel şartlardan biri hangisidir?",
+    "o": ["Bulunduğu kademede en az bir yıl çalışmış olmak", "Aday memur olmak", "Siyasi partiye üye olmak", "Her yıl sınava girmek"],
+    "c": 0,
+    "e": "Doğru cevap: A — Bulunduğu kademede en az bir yıl çalışmış olmak"
+  },
+  {
+    "q": "Devlet memurluğundan çıkarma cezası hangi kurul tarafından verilir?",
+    "o": ["İlçe müdürü", "Atamaya yetkili amir", "Disiplin amiri", "Yüksek disiplin kurulu"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yüksek disiplin kurulu"
+  },
+  {
+    "q": "Bilgi edinme başvuruları kural olarak kaç iş günü içinde cevaplandırılır?",
+    "o": ["10", "7", "30", "15"],
+    "c": 3,
+    "e": "Doğru cevap: D — 15"
+  },
+  {
+    "q": "Bilgi edinme talebi reddedilen başvuru sahibi kaç gün içinde Kurula itiraz edebilir?",
+    "o": ["15", "30", "7", "10"],
+    "c": 0,
+    "e": "Doğru cevap: A — 15"
+  },
+  {
+    "q": "4982 sayılı Kanuna göre bilgi edinme hakkından kimler yararlanabilir?",
+    "o": ["Yalnız kamu görevlileri", "Yalnız avukatlar", "Yalnız şirketler", "Herkes"],
+    "c": 3,
+    "e": "Doğru cevap: D — Herkes"
+  },
+  {
+    "q": "Elektronik ortamda belge üretip yönetmeyi sağlayan sistem hangisidir?",
+    "o": ["KEP", "DETSİS", "UYAP", "EBYS"],
+    "c": 3,
+    "e": "Doğru cevap: D — EBYS"
+  },
+  {
+    "q": "Resmî yazışmalarda “İlgi” bölümü ne için kullanılır?",
+    "o": ["Ekleri imzalamak için", "Önceki yazı veya belge bağlantısını göstermek için", "Paraf listesini belirtmek için", "Dağıtımı kaldırmak için"],
+    "c": 1,
+    "e": "Doğru cevap: B — Önceki yazı veya belge bağlantısını göstermek için"
+  },
+  {
+    "q": "Unvan değişikliği sınavının temel amacı nedir?",
+    "o": ["Emeklilik yaşını düşürmek", "Öğrenimle kazanılan unvanlara ilişkin kadrolara atanacakları belirlemek", "Sicil dosyasını kapatmak", "Her personeli doğrudan yükseltmek"],
+    "c": 1,
+    "e": "Doğru cevap: B — Öğrenimle kazanılan unvanlara ilişkin kadrolara atanacakları belirlemek"
+  },
+  {
+    "q": "GY/ÜD sınavlarına başvuruda ne dikkate alınır?",
+    "o": ["Sadece hizmet binası", "Yalnız adayın isteği", "İlan edilen kadro ve başvuru şartları", "Siyasi tercih"],
+    "c": 2,
+    "e": "Doğru cevap: C — İlan edilen kadro ve başvuru şartları"
+  },
+  {
+    "q": "Milli egemenlik ve halkın yönetime katılması hangi ilkeyle doğrudan ilgilidir?",
+    "o": ["Devletçilik", "Cumhuriyetçilik", "İnkılapçılık", "Laiklik"],
+    "c": 1,
+    "e": "Doğru cevap: B — Cumhuriyetçilik"
+  },
+  {
+    "q": "Din ve devlet işlerinin ayrılmasını ifade eden ilke hangisidir?",
+    "o": ["Halkçılık", "Milliyetçilik", "Laiklik", "Devletçilik"],
+    "c": 2,
+    "e": "Doğru cevap: C — Laiklik"
+  },
+  {
+    "q": "Yem dönüşüm oranının düşük olması neyi gösterir?",
+    "o": ["Yemin iyi değerlendirildiğini", "Suyun kirlendiğini", "Hastalık oranının arttığını", "Üretimin durduğunu"],
+    "c": 0,
+    "e": "Doğru cevap: A — Yemin iyi değerlendirildiğini"
+  },
+  {
+    "q": "Alabalık yemlerinde protein oranı genellikle hangi düzeydedir?",
+    "o": ["%30-45", "%70-80", "%5-10", "%10-15"],
+    "c": 0,
+    "e": "Doğru cevap: A — %30-45"
+  },
+  {
+    "q": "Aşırı yemleme neye neden olabilir?",
+    "o": ["Oksijenin sürekli artmasına", "Yem maliyetinin düşmesine", "Hastalık riskinin tamamen kalkmasına", "Su kalitesinin bozulmasına"],
+    "c": 3,
+    "e": "Doğru cevap: D — Su kalitesinin bozulmasına"
+  },
+  {
+    "q": "Yemleme oranı belirlenirken özellikle ne dikkate alınır?",
+    "o": ["Havuz rengi", "Araç plakası", "Su sıcaklığı ve balık ağırlığı", "Personel sayısı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Su sıcaklığı ve balık ağırlığı"
+  },
+  {
+    "q": "Balık yemlerinde enerji yetersizliğinde ne görülebilir?",
+    "o": ["Proteinin enerji amacıyla kullanılması", "Hastalıkların tamamen önlenmesi", "Oksijenin artması", "Büyümenin hızlanması"],
+    "c": 0,
+    "e": "Doğru cevap: A — Proteinin enerji amacıyla kullanılması"
+  },
+  {
+    "q": "Lernaea parazitinin ayırt edici özelliği hangisidir?",
+    "o": ["Çapa benzeri tutunma organı", "Pamuksu tabaka", "Beyaz nokta görünümü", "Ağız kızarıklığı"],
+    "c": 0,
+    "e": "Doğru cevap: A — Çapa benzeri tutunma organı"
+  },
+  {
+    "q": "Saprolegnia enfeksiyonunda tipik görünüm hangisidir?",
+    "o": ["Kaslarda siyah çizgi", "Pamuksu mantarlaşma", "Pullarda sararma", "Solungaçta çapa"],
+    "c": 1,
+    "e": "Doğru cevap: B — Pamuksu mantarlaşma"
+  },
+  {
+    "q": "Dactylogyrus paraziti en çok hangi organda görülür?",
+    "o": ["Böbrek", "Karaciğer", "Solungaç", "Kalp"],
+    "c": 2,
+    "e": "Doğru cevap: C — Solungaç"
+  },
+  {
+    "q": "VHS hastalığı hangi hastalık grubundadır?",
+    "o": ["Viral", "Bakteriyel", "Mantarsal", "Paraziter"],
+    "c": 0,
+    "e": "Doğru cevap: A — Viral"
+  },
+  {
+    "q": "Alabalık yetiştiriciliğinde en önemli gider kalemi genellikle hangisidir?",
+    "o": ["Yem gideri", "Reklam gideri", "Büro gideri", "Araç boyası"],
+    "c": 0,
+    "e": "Doğru cevap: A — Yem gideri"
+  },
+  {
+    "q": "Kârlılığı artırmanın yollarından biri hangisidir?",
+    "o": ["Hastalık kayıtlarını tutmamak", "Stok yoğunluğunu ölçmeden artırmak", "Su analizini bırakmak", "Yem kaybını azaltmak"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yem kaybını azaltmak"
+  },
+  {
+    "q": "Birim maliyet neyle doğrudan ilişkilidir?",
+    "o": ["Yalnız personel kıyafetiyle", "Sadece etiket boyuyla", "Toplam gider ve üretim miktarıyla", "Yalnız havuz rengiyle"],
+    "c": 2,
+    "e": "Doğru cevap: C — Toplam gider ve üretim miktarıyla"
+  },
+  {
+    "q": "Yem dönüşüm oranının yükselmesi işletme ekonomisini nasıl etkiler?",
+    "o": ["Maliyeti artırır", "Kârlılığı kesin artırır", "Üretim riskini sıfırlar", "Yem giderini azaltır"],
+    "c": 0,
+    "e": "Doğru cevap: A — Maliyeti artırır"
+  },
+  {
+    "q": "Ruhsatsız su ürünleri avcılığında genel olarak hangi işlem uygulanır?",
+    "o": ["İdari yaptırım", "Ruhsat muafiyeti", "Terfi", "Teşvik ödemesi"],
+    "c": 0,
+    "e": "Doğru cevap: A — İdari yaptırım"
+  },
+  {
+    "q": "Sürdürülebilir kullanım için hangisi gereklidir?",
+    "o": ["Denetimlerin kaldırılması", "Av yasaklarına uyulması", "Küçük boy avcılığın teşvik edilmesi", "Üreme döneminde avın artırılması"],
+    "c": 1,
+    "e": "Doğru cevap: B — Av yasaklarına uyulması"
+  },
+  {
+    "q": "Denetimlerin temel amacı nedir?",
+    "o": ["Havuz temizliği yapmak", "Kaynakların korunması ve kurallara uyulmasının sağlanması", "Yem reçetesi yazmak", "Sadece fiyat belirlemek"],
+    "c": 1,
+    "e": "Doğru cevap: B — Kaynakların korunması ve kurallara uyulmasının sağlanması"
+  },
+  {
+    "q": "Av araçlarına getirilen sınırlamaların temel gerekçesi nedir?",
+    "o": ["Üreme döneminde avı artırmak", "Her boy balığın avlanmasını sağlamak", "Denetimi kaldırmak", "Seçici avcılığı ve kaynak korumayı sağlamak"],
+    "c": 3,
+    "e": "Doğru cevap: D — Seçici avcılığı ve kaynak korumayı sağlamak"
+  },
+  {
+    "q": "Yetiştiricilik tesislerinde izin ve kayıt işlemlerinin amacı nedir?",
+    "o": ["Hastalığı kesin önlemek", "Satış fiyatını sabitlemek", "Faaliyetlerin kontrol ve izlenebilirliğini sağlamak", "Yem maliyetini tamamen kaldırmak"],
+    "c": 2,
+    "e": "Doğru cevap: C — Faaliyetlerin kontrol ve izlenebilirliğini sağlamak"
+  },
+  {
+    "q": "HACCP’de kritik kontrol noktalarının belirlenmesinin amacı nedir?",
+    "o": ["Satışı artırmak", "Yem tüketimini artırmak", "Gıda güvenliği tehlikelerini kontrol altına almak", "Balık rengini değiştirmek"],
+    "c": 2,
+    "e": "Doğru cevap: C — Gıda güvenliği tehlikelerini kontrol altına almak"
+  },
+  {
+    "q": "Histamin oluşumu en çok hangi durumda hızlanır?",
+    "o": ["Hızlı dondurma", "Soğuk zincirin korunması", "Hijyenik paketleme", "Uygun olmayan sıcaklıkta bekletme"],
+    "c": 3,
+    "e": "Doğru cevap: D — Uygun olmayan sıcaklıkta bekletme"
+  },
+  {
+    "q": "TVB-N analizi balıkçılık ürünlerinde daha çok neyle ilgilidir?",
+    "o": ["Tazelik/bozulma durumu", "Su sertliği", "Havuz derinliği", "Tuzluluk oranı"],
+    "c": 0,
+    "e": "Doğru cevap: A — Tazelik/bozulma durumu"
+  },
+  {
+    "q": "Atık depoları nasıl olmalıdır?",
+    "o": ["Açık ve kontrolsüz olmalıdır", "Üretim alanıyla karışık olmalıdır", "Temizlik gerektirmemelidir", "Haşere ve bulaşmayı önleyecek şekilde düzenlenmelidir"],
+    "c": 3,
+    "e": "Doğru cevap: D — Haşere ve bulaşmayı önleyecek şekilde düzenlenmelidir"
+  },
+  {
+    "q": "Ötrofikasyona en fazla katkı sağlayan maddeler hangileridir?",
+    "o": ["Azot ve fosfor", "Oksijen ve helyum", "Kum ve çakıl", "Sodyum ve klor"],
+    "c": 0,
+    "e": "Doğru cevap: A — Azot ve fosfor"
+  },
+  {
+    "q": "Endüstriyel atıklar su ortamında hangi riski artırabilir?",
+    "o": ["Doğal oksijen artışı", "Tuzun tamamen yok olması", "Ağır metal kirliliği", "Su berraklığının kalıcı artışı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Ağır metal kirliliği"
+  },
+  {
+    "q": "Organik madde yükünün artması öncelikle neyi etkiler?",
+    "o": ["Çözünmüş oksijeni azaltabilir", "pH’ı her zaman sabitler", "Sertliği tamamen yok eder", "Oksijeni sürekli artırır"],
+    "c": 0,
+    "e": "Doğru cevap: A — Çözünmüş oksijeni azaltabilir"
+  },
+  {
+    "q": "Su kirliliğini önlemede temel yaklaşım nedir?",
+    "o": ["Denetimin kaldırılması", "Ölçüm yapılmaması", "Atığın doğrudan suya verilmesi", "Kirletici kaynağın kontrol edilmesi"],
+    "c": 3,
+    "e": "Doğru cevap: D — Kirletici kaynağın kontrol edilmesi"
+  },
+  {
+    "q": "Çözünmüş oksijenin düşmesi balıklarda ilk olarak neye yol açabilir?",
+    "o": ["Hızlı büyüme", "Hastalıkların azalması", "Yemden yararlanmanın artması", "Yüzeye çıkma ve stres"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yüzeye çıkma ve stres"
+  },
+  {
+    "q": "Amonyak toksisitesi hangi koşulda artar?",
+    "o": ["pH ve sıcaklık yükseldiğinde", "Oksijen arttığında", "Su tamamen durgun olmadığında", "pH düştüğünde ve sıcaklık azaldığında"],
+    "c": 0,
+    "e": "Doğru cevap: A — pH ve sıcaklık yükseldiğinde"
+  },
+  {
+    "q": "Nitrit zehirlenmesi daha çok hangi soruna neden olur?",
+    "o": ["Pulların çoğalmasına", "Yemin sindirimini hızlandırmasına", "Protein oranının artmasına", "Kanın oksijen taşıma kapasitesinin azalmasına"],
+    "c": 3,
+    "e": "Doğru cevap: D — Kanın oksijen taşıma kapasitesinin azalmasına"
+  },
+  {
+    "q": "Alkalinite su kalitesi bakımından neyi ifade eder?",
+    "o": ["Balığın yaşını", "Suyun yem içeriğini", "Hastalığın adını", "Suyun tamponlama kapasitesini"],
+    "c": 3,
+    "e": "Doğru cevap: D — Suyun tamponlama kapasitesini"
+  },
+  {
+    "q": "Anayasaya göre yürütme yetkisi ve görevi kime aittir?",
+    "o": ["TBMM", "Cumhurbaşkanı", "Danıştay", "Sayıştay"],
+    "c": 1,
+    "e": "Doğru cevap: B — Cumhurbaşkanı"
+  },
+  {
+    "q": "Temel hak ve hürriyetler hangi yolla sınırlandırılabilir?",
+    "o": ["Genelgeyle", "Kanunla", "Yönetmelikle", "Sözlü emirle"],
+    "c": 1,
+    "e": "Doğru cevap: B — Kanunla"
+  },
+  {
+    "q": "Anayasaya göre Türkiye Cumhuriyeti’nin nitelikleri arasında hangisi vardır?",
+    "o": ["Federal krallık", "Teokratik imparatorluk", "Mutlak monarşi", "Sosyal hukuk devleti"],
+    "c": 3,
+    "e": "Doğru cevap: D — Sosyal hukuk devleti"
+  },
+  {
+    "q": "Temel hakların sınırlandırılmasında aşağıdaki ilkelerden hangisine uyulur?",
+    "o": ["Ayrımcılık", "Ölçülülük", "Keyfilik", "İmtiyaz"],
+    "c": 1,
+    "e": "Doğru cevap: B — Ölçülülük"
+  },
+  {
+    "q": "Hayvansal üretim politikaları ve hayvan yetiştiriciliğiyle doğrudan ilgili birim hangisidir?",
+    "o": ["Tarım Reformu Genel Müdürlüğü", "Personel Genel Müdürlüğü", "Hayvancılık Genel Müdürlüğü", "Su Yönetimi Genel Müdürlüğü"],
+    "c": 2,
+    "e": "Doğru cevap: C — Hayvancılık Genel Müdürlüğü"
+  },
+  {
+    "q": "Bakanlığın dava ve icra işlerini takip eden birim hangisidir?",
+    "o": ["Hukuk Hizmetleri Genel Müdürlüğü", "Özel Kalem Müdürlüğü", "Destek Hizmetleri Dairesi Başkanlığı", "Bitkisel Üretim Genel Müdürlüğü"],
+    "c": 0,
+    "e": "Doğru cevap: A — Hukuk Hizmetleri Genel Müdürlüğü"
+  },
+  {
+    "q": "Kırsal kalkınma ve tarım arazilerinin değerlendirilmesi hangi birimle ilişkilidir?",
+    "o": ["Gıda ve Kontrol Genel Müdürlüğü", "Tarım Reformu Genel Müdürlüğü", "Rehberlik ve Teftiş Başkanlığı", "Su Yönetimi Genel Müdürlüğü"],
+    "c": 1,
+    "e": "Doğru cevap: B — Tarım Reformu Genel Müdürlüğü"
+  },
+  {
+    "q": "Bakanlık personel politikalarının yürütülmesi hangi birimin görev alanındadır?",
+    "o": ["Balıkçılık ve Su Ürünleri Genel Müdürlüğü", "Doğa Koruma ve Milli Parklar Genel Müdürlüğü", "Personel Genel Müdürlüğü", "Strateji Geliştirme Başkanlığı"],
+    "c": 2,
+    "e": "Doğru cevap: C — Personel Genel Müdürlüğü"
+  },
+  {
+    "q": "Konusu suç teşkil eden emir için aşağıdakilerden hangisi doğrudur?",
+    "o": ["Sözlü verilirse uygulanır", "Her durumda uygulanır", "Hiçbir suretle yerine getirilmez", "Yazılı verilirse uygulanır"],
+    "c": 2,
+    "e": "Doğru cevap: C — Hiçbir suretle yerine getirilmez"
+  },
+  {
+    "q": "Devlet memurları siyasi partilere üye olabilir mi?",
+    "o": ["Hayır, olamaz", "Sadece ilçe düzeyinde olabilir", "Amir izin verirse olabilir", "Evet, serbesttir"],
+    "c": 0,
+    "e": "Doğru cevap: A — Hayır, olamaz"
+  },
+  {
+    "q": "Devlet memurlarının tarafsızlık yükümlülüğü neyi ifade eder?",
+    "o": ["Özel sektörde çalışmak", "Siyasi ayrım yapmamak", "Grev yapmak", "Ticaret yapmak"],
+    "c": 1,
+    "e": "Doğru cevap: B — Siyasi ayrım yapmamak"
+  },
+  {
+    "q": "Bilgi veya belgenin başka bir birimden sağlanması gereken hâllerde cevap süresi en fazla kaç iş gününe uzayabilir?",
+    "o": ["30", "20", "15", "45"],
+    "c": 0,
+    "e": "Doğru cevap: A — 30"
+  },
+  {
+    "q": "Bilgi edinme başvurusu hangi yolla yapılabilir?",
+    "o": ["Dilekçe veya elektronik ortam yoluyla", "Sadece telefonla", "Sadece sözlü beyanla", "Yalnız noter kanalıyla"],
+    "c": 0,
+    "e": "Doğru cevap: A — Dilekçe veya elektronik ortam yoluyla"
+  },
+  {
+    "q": "Talebin konusu açık değilse kurum ne yapabilir?",
+    "o": ["Hiç işlem yapmaz", "Başvuru sahibinden açıklayıcı bilgi isteyebilir", "Başvuruyu yargıya gönderir", "Her durumda ceza verir"],
+    "c": 1,
+    "e": "Doğru cevap: B — Başvuru sahibinden açıklayıcı bilgi isteyebilir"
+  },
+  {
+    "q": "Güvenli elektronik imza ile imzalanan belgeler için hangisi doğrudur?",
+    "o": ["Resmî belge sayılmaz", "Sadece kurum içinde geçerlidir", "Ayrıca ıslak imza ile imzalanmaz", "Mutlaka renkli çıktı alınır"],
+    "c": 2,
+    "e": "Doğru cevap: C — Ayrıca ıslak imza ile imzalanmaz"
+  },
+  {
+    "q": "Resmî yazışmalarda “Olur” bölümü hangi amaçla kullanılır?",
+    "o": ["Ekleri numaralandırmak için", "Onay alınması gereken durumlarda", "Parafı kaldırmak için", "Yazıyı arşivden silmek için"],
+    "c": 1,
+    "e": "Doğru cevap: B — Onay alınması gereken durumlarda"
+  },
+  {
+    "q": "Unvan değişikliği suretiyle atanacaklarda temel olarak ne aranır?",
+    "o": ["Doğrudan atanmak", "Sadece sözlü beyan", "Öğrenim durumuna uygun unvan için sınavda başarılı olmak", "Siyasi parti üyeliği"],
+    "c": 2,
+    "e": "Doğru cevap: C — Öğrenim durumuna uygun unvan için sınavda başarılı olmak"
+  },
+  {
+    "q": "Başarı sıralamasında öncelikle hangi puan dikkate alınır?",
+    "o": ["Hizmet binasına yakınlık", "Yazılı sınav puanı", "Başvuru tarihi", "Yaş"],
+    "c": 1,
+    "e": "Doğru cevap: B — Yazılı sınav puanı"
+  },
+  {
+    "q": "Halkçılık ilkesi neyi esas alır?",
+    "o": ["Dinî yönetimi", "Saltanatı", "Kanun önünde eşitliği ve ayrıcalıksız toplumu", "Sınıf üstünlüğünü"],
+    "c": 2,
+    "e": "Doğru cevap: C — Kanun önünde eşitliği ve ayrıcalıksız toplumu"
+  },
+  {
+    "q": "Devletçilik ilkesi hangi anlayışla ilgilidir?",
+    "o": ["Irk üstünlüğü", "Devletin ekonomide düzenleyici rolü", "Mandacılık", "Din devleti"],
+    "c": 1,
+    "e": "Doğru cevap: B — Devletin ekonomide düzenleyici rolü"
+  },
+  {
+    "q": "Yem dönüşüm oranı hangi iki değişkenle doğrudan ilgilidir?",
+    "o": ["Tüketilen yem ve canlı ağırlık artışı", "Depo alanı ve telefon sayısı", "Balık türü ve araç plakası", "Su rengi ve havuz boyası"],
+    "c": 0,
+    "e": "Doğru cevap: A — Tüketilen yem ve canlı ağırlık artışı"
+  },
+  {
+    "q": "Vitamin-mineral eksikliği neye yol açabilir?",
+    "o": ["pH’ın her zaman düşmesi", "Tuzluluğun sabitlenmesi", "Oksijen artışı", "Gelişme geriliği ve hastalıklara duyarlılık"],
+    "c": 3,
+    "e": "Doğru cevap: D — Gelişme geriliği ve hastalıklara duyarlılık"
+  },
+  {
+    "q": "Ekstrüde yemlerin avantajlarından biri nedir?",
+    "o": ["Su analizini gereksiz kılması", "Suda daha kontrollü davranış ve yemleme takibi", "Hastalığı kesin tedavi etmesi", "Oksijeni sürekli artırması"],
+    "c": 1,
+    "e": "Doğru cevap: B — Suda daha kontrollü davranış ve yemleme takibi"
+  },
+  {
+    "q": "Balık yemlerinde yağ neden önemlidir?",
+    "o": ["Parazitleri öldürmesi", "Balığı tuzdan koruması", "Suyun pH’ını sabitlemesi", "Enerji sağlaması ve esansiyel yağ asitleri içermesi"],
+    "c": 3,
+    "e": "Doğru cevap: D — Enerji sağlaması ve esansiyel yağ asitleri içermesi"
+  },
+  {
+    "q": "Balık yemlerinde proteinin temel görevi nedir?",
+    "o": ["Suyu renklendirmek", "Doku gelişimi sağlamak", "Oksijeni azaltmak", "Tuz oluşturmak"],
+    "c": 1,
+    "e": "Doğru cevap: B — Doku gelişimi sağlamak"
+  },
+  {
+    "q": "Trichodina enfestasyonları daha çok nerede görülür?",
+    "o": ["Kas ve kemik", "Deri ve solungaç", "Karaciğer ve pankreas", "Kalp ve dalak"],
+    "c": 1,
+    "e": "Doğru cevap: B — Deri ve solungaç"
+  },
+  {
+    "q": "Yersinia ruckeri hangi hastalıkla ilişkilidir?",
+    "o": ["Lernaeosis", "Beyaz benek", "Saprolegniasis", "Enterik kırmızı ağız hastalığı"],
+    "c": 3,
+    "e": "Doğru cevap: D — Enterik kırmızı ağız hastalığı"
+  },
+  {
+    "q": "IPN özellikle hangi yaş grubunda kayıplara yol açabilir?",
+    "o": ["Yavru balıklarda", "Sadece anaçlarda", "Sadece kabuklularda", "Sadece pazarlık balıkta"],
+    "c": 0,
+    "e": "Doğru cevap: A — Yavru balıklarda"
+  },
+  {
+    "q": "Kesin tanı için en güvenilir yaklaşım nedir?",
+    "o": ["Sadece gözle bakmak", "Sadece tuz atmak", "Sadece yem kesmek", "Laboratuvar incelemesi"],
+    "c": 3,
+    "e": "Doğru cevap: D — Laboratuvar incelemesi"
+  },
+  {
+    "q": "Sabit gider aşağıdakilerden hangisine örnektir?",
+    "o": ["İlaç", "Yem", "Nakliye başına yakıt", "Kira"],
+    "c": 3,
+    "e": "Doğru cevap: D — Kira"
+  },
+  {
+    "q": "Arz artışı, talep sabitken fiyatı genellikle nasıl etkiler?",
+    "o": ["Kesin artırır", "Yasal olarak sabitler", "Düşürme eğilimindedir", "Etkilemez"],
+    "c": 2,
+    "e": "Doğru cevap: C — Düşürme eğilimindedir"
+  },
+  {
+    "q": "Kârlılık aşağıdakilerden hangisiyle hesaplanır?",
+    "o": ["Sadece ruhsat tarihi ile", "Sadece personel sayısı ile", "Gelir-gider farkı ile", "Sadece havuz sayısı ile"],
+    "c": 2,
+    "e": "Doğru cevap: C — Gelir-gider farkı ile"
+  },
+  {
+    "q": "Değişken gider aşağıdakilerden hangisidir?",
+    "o": ["Ruhsat harcı", "Bina vergisi", "Kira", "Yem"],
+    "c": 3,
+    "e": "Doğru cevap: D — Yem"
+  },
+  {
+    "q": "Kontrol görevlilerinin denetim yapması hangi amaçla ilişkilidir?",
+    "o": ["Mevzuata uygunluğun sağlanması", "Üreticiye yem satılması", "Yasakların kaldırılması", "Sınırsız avcılık"],
+    "c": 0,
+    "e": "Doğru cevap: A — Mevzuata uygunluğun sağlanması"
+  },
+  {
+    "q": "Yasak dönemlerin temel amacı nedir?",
+    "o": ["Yem fiyatını artırmak", "Üreme stoklarını korumak", "İthalatı azaltmak", "Pazar rengini belirlemek"],
+    "c": 1,
+    "e": "Doğru cevap: B — Üreme stoklarını korumak"
+  },
+  {
+    "q": "Boy yasağının temel amacı nedir?",
+    "o": ["Küçük bireylerin avlanmasını önlemek", "Nakliyeyi hızlandırmak", "Tüketimi azaltmak", "Depolamayı kolaylaştırmak"],
+    "c": 0,
+    "e": "Doğru cevap: A — Küçük bireylerin avlanmasını önlemek"
+  },
+  {
+    "q": "Ruhsatsız su ürünleri avcılığında genel olarak hangi işlem uygulanır?",
+    "o": ["Ruhsat muafiyeti", "Teşvik ödemesi", "Terfi", "İdari yaptırım"],
+    "c": 3,
+    "e": "Doğru cevap: D — İdari yaptırım"
+  },
+  {
+    "q": "Sürdürülebilir kullanım için hangisi gereklidir?",
+    "o": ["Denetimlerin kaldırılması", "Av yasaklarına uyulması", "Küçük boy avcılığın teşvik edilmesi", "Üreme döneminde avın artırılması"],
+    "c": 1,
+    "e": "Doğru cevap: B — Av yasaklarına uyulması"
+  },
+  {
+    "q": "Canlı çift kabuklu yumuşakçaların etiketinde hangisi bulunur?",
+    "o": ["Bilimsel tür adı", "Havuz derinliği", "Personel maaşı", "Yem markası"],
+    "c": 0,
+    "e": "Doğru cevap: A — Bilimsel tür adı"
+  },
+  {
+    "q": "Dondurulmuş ürünlerin çözündürülmesinde hangisi önemlidir?",
+    "o": ["Hijyenin önemsiz olması", "Sıcaklığın kontrol edilmemesi", "Çözündürme suyunun uygun şekilde uzaklaştırılması", "Ürünün güneşte bekletilmesi"],
+    "c": 2,
+    "e": "Doğru cevap: C — Çözündürme suyunun uygun şekilde uzaklaştırılması"
+  },
+  {
+    "q": "Gıda hijyeni neyi ifade eder?",
+    "o": ["Tehlikenin kontrolü ve gıdanın tüketime uygunluğunun sağlanması", "Sadece ambalaj rengini", "Yalnız nakliye belgesini", "Sadece satış fiyatını"],
+    "c": 0,
+    "e": "Doğru cevap: A — Tehlikenin kontrolü ve gıdanın tüketime uygunluğunun sağlanması"
+  },
+  {
+    "q": "Ambalaj materyalleri için hangisi doğrudur?",
+    "o": ["Mutlaka ağır olmalıdır", "Bulaşma kaynağı olmamalıdır", "Temizlenemez olmalıdır", "Gıdaya koku vermesi gerekir"],
+    "c": 1,
+    "e": "Doğru cevap: B — Bulaşma kaynağı olmamalıdır"
+  },
+  {
+    "q": "Biyolojik oksijen ihtiyacının artması neyi gösterir?",
+    "o": ["Suyun tamamen temiz olduğunu", "Organik kirlilik yükünün arttığını", "Tuzluluğun kesin azaldığını", "Sertliğin yok olduğunu"],
+    "c": 1,
+    "e": "Doğru cevap: B — Organik kirlilik yükünün arttığını"
+  },
+  {
+    "q": "Tarımsal kaynaklı kirlilikte önemli etken hangisidir?",
+    "o": ["Rüzgâr yönü", "Güneş ışığı", "Gübre ve pestisit taşınımı", "Doğal dalga hareketi"],
+    "c": 2,
+    "e": "Doğru cevap: C — Gübre ve pestisit taşınımı"
+  },
+  {
+    "q": "Petrol kirliliği hangi sonucu doğurabilir?",
+    "o": ["Oksijeni kesin artırır", "Yüzeyde film tabakası oluşturarak gaz alışverişini azaltabilir", "Alg gelişimini tamamen önler", "Balık verimini garanti artırır"],
+    "c": 1,
+    "e": "Doğru cevap: B — Yüzeyde film tabakası oluşturarak gaz alışverişini azaltabilir"
+  },
+  {
+    "q": "Arıtılmamış evsel atık su neye yol açabilir?",
+    "o": ["Organik kirlilik ve mikrobiyal risk artışına", "Suyun sürekli temizlenmesine", "Oksijenin artmasına", "Hastalıkların yok olmasına"],
+    "c": 0,
+    "e": "Doğru cevap: A — Organik kirlilik ve mikrobiyal risk artışına"
+  },
+  {
+    "q": "pH’ın ani değişmesi neye neden olabilir?",
+    "o": ["Büyümenin kesin artmasına", "Yem maliyetinin düşmesine", "Hastalıkların bitmesine", "Stres ve ölüm riskine"],
+    "c": 3,
+    "e": "Doğru cevap: D — Stres ve ölüm riskine"
+  },
+  {
+    "q": "Çözünmüş oksijen seviyesi en çok hangi faktörden etkilenir?",
+    "o": ["Etiket türüyle", "Su sıcaklığı ve organik yükten", "Havuzun rengiyle", "Nakliye belgesiyle"],
+    "c": 1,
+    "e": "Doğru cevap: B — Su sıcaklığı ve organik yükten"
+  },
+  {
+    "q": "Amonyağın iyonize olmayan formu neden önemlidir?",
+    "o": ["Tamamen zararsız olması", "Balıklar için daha toksik olması", "Yem değerini artırması", "Suyu otomatik temizlemesi"],
+    "c": 1,
+    "e": "Doğru cevap: B — Balıklar için daha toksik olması"
+  },
+  {
+    "q": "Su sertliği genel olarak hangi iyonlarla ilişkilidir?",
+    "o": ["Demir ve iyot", "Azot ve fosfor", "Oksijen ve hidrojen", "Kalsiyum ve magnezyum"],
+    "c": 3,
+    "e": "Doğru cevap: D — Kalsiyum ve magnezyum"
+  }
+];
+
+  document.getElementById("mainTitle").textContent = `${BASE_SUBJECT} Deneme Sınavı`;
+  document.getElementById("headerSubject").textContent = BASE_SUBJECT;
+  document.getElementById("sourceTag").textContent = SOURCE_TEXT;
+  document.title = `${BASE_SUBJECT} Deneme Sınavı`;
+
+  if (performance.navigation.type === performance.navigation.TYPE_RELOAD || !sessionStorage.getItem("session_active")) {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(storagePrefix())) localStorage.removeItem(k);
+    });
+    sessionStorage.setItem("session_active", "true");
+  }
+
+  let currentQuestions = [];
+  let currentIndex = 0;
+  let solvedIndex = -1;
+  let userAnswers = {};
+  let currentSetKey = "";
+  let stats = { correct: 0, wrong: 0 };
+  let wrongQuestionsMode = false;
+
+  function storagePrefix() {
+    return "exam_" + CURRENT_SUBJECT.replace(/\s+/g, "_") + "_";
+  }
+
+  function setStateKey(index) {
+    return storagePrefix() + "state_set_" + index;
+  }
+
+  function wrongQuestionsKey() {
+    return storagePrefix() + "wrong_questions_pool";
+  }
+
+  function getWrongQuestionsPool() {
+    return JSON.parse(localStorage.getItem(wrongQuestionsKey()) || "[]");
+  }
+
+  function saveWrongQuestionsPool(pool) {
+    localStorage.setItem(wrongQuestionsKey(), JSON.stringify(pool));
+  }
+
+  function addWrongQuestionToPool(question) {
+    const pool = getWrongQuestionsPool();
+
+    const exists = pool.some(item =>
+      item.q === question.q &&
+      JSON.stringify(item.o) === JSON.stringify(question.o)
+    );
+
+    if (!exists) {
+      pool.push({
+        q: question.q,
+        o: [...question.o],
+        c: question.c,
+        e: question.e || ""
+      });
+      saveWrongQuestionsPool(pool);
+    }
+  }
+
+  function normalizeQuestion(q, originalIndex) {
+    return {
+      id: q.id || ("q_" + originalIndex + "_" + Math.random().toString(36).slice(2, 8)),
+      originalNo: originalIndex + 1,
+      q: q.q,
+      o: [...q.o],
+      c: q.c,
+      e: q.e || "",
+      isRetry: q.isRetry || false,
+      retryFrom: q.retryFrom || null,
+      retryCount: q.retryCount || 0,
+      answeredCorrectly: q.answeredCorrectly || false
+    };
+  }
+
+  function initMenu() {
+    const menuGrid = document.getElementById("menuGrid");
+    menuGrid.innerHTML = "";
+
+    const totalSets = Math.ceil(questions.length / QUESTIONS_PER_SET);
+
+    let setsPerButton = 1;
+    let buttonCount = totalSets;
+
+    if (buttonCount > 10) {
+      setsPerButton = 2;
+      buttonCount = Math.ceil(totalSets / setsPerButton);
+    }
+
+    buttonCount = Math.min(buttonCount, 10);
+
+    for (let i = 0; i < buttonCount; i++) {
+      const startSetNo = i * setsPerButton + 1;
+      const endSetNo = Math.min(startSetNo + setsPerButton - 1, totalSets);
+
+      const start = (startSetNo - 1) * QUESTIONS_PER_SET;
+      const end = Math.min(endSetNo * QUESTIONS_PER_SET, questions.length);
+
+      if (start >= questions.length) continue;
+
+      const key = setStateKey(i);
+
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      const solved = saved ? Object.keys(saved.userAnswers || {}).length : 0;
+      const correct = saved?.stats?.correct || 0;
+      const wrong = saved?.stats?.wrong || 0;
+
+      const totalCurrent = saved?.currentQuestions?.length || (end - start);
+      const isCompleted = saved ? (solved >= totalCurrent && totalCurrent > 0) : false;
+
+      const label = startSetNo === endSetNo
+        ? `Deneme-${startSetNo} (${BASE_SUBJECT})`
+        : `Deneme-${startSetNo}-${endSetNo} (${BASE_SUBJECT})`;
+
+      const btn = document.createElement("button");
+      btn.className = `menu-btn ${isCompleted ? "locked" : ""}`;
+      btn.innerHTML = `
+        <strong>${label}</strong><br>
+        <small>${end - start} Soru | Çözülen ${solved} (Doğru ${correct} Yanlış ${wrong})</small>
+      `;
+
+      if (!isCompleted) {
+        btn.onclick = () => startSet(i, key, start, end);
+      }
+
+      menuGrid.appendChild(btn);
+    }
+
+    const wrongPool = getWrongQuestionsPool();
+
+    if (wrongPool.length > 0) {
+      const wrongBtn = document.createElement("button");
+      wrongBtn.className = "wrong-menu-btn";
+      wrongBtn.innerHTML = `
+        <strong>Yanlış Yapılan Sorular</strong><br>
+        <small>${wrongPool.length} Soru | Yeniden çöz</small>
+      `;
+      wrongBtn.onclick = openWrongQuestions;
+      menuGrid.appendChild(wrongBtn);
+    }
+  }
+
+  function openWrongQuestions() {
+    const pool = getWrongQuestionsPool();
+    if (!pool.length) return;
+
+    wrongQuestionsMode = true;
+    currentSetKey = storagePrefix() + "wrong_questions_state";
+
+    const saved = JSON.parse(localStorage.getItem(currentSetKey) || "null");
+
+    if (saved) {
+      currentQuestions = saved.currentQuestions;
+      currentIndex = saved.currentIndex;
+      solvedIndex = saved.solvedIndex;
+      userAnswers = saved.userAnswers || {};
+      stats = saved.stats || { correct: 0, wrong: 0 };
+    } else {
+      currentQuestions = pool.map((q, i) => ({
+        id: "wrong_" + i + "_" + Math.random().toString(36).slice(2, 8),
+        originalNo: i + 1,
+        q: q.q,
+        o: [...q.o],
+        c: q.c,
+        e: q.e || "",
+        isRetry: false,
+        retryFrom: null,
+        retryCount: 0,
+        answeredCorrectly: false
+      }));
+
+      currentIndex = 0;
+      solvedIndex = -1;
+      userAnswers = {};
+      stats = { correct: 0, wrong: 0 };
+      saveState();
+    }
+
+    document.getElementById("menuContainer").style.display = "none";
+    document.getElementById("quizContainer").style.display = "block";
+    document.getElementById("headerSubject").textContent = "Yanlış Yapılan Sorular";
+    loadQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  function startSet(idx, key, start, end) {
+    wrongQuestionsMode = false;
+    currentSetKey = key;
+
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+
+    if (saved) {
+      currentQuestions = saved.currentQuestions;
+      currentIndex = saved.currentIndex;
+      solvedIndex = saved.solvedIndex;
+      userAnswers = saved.userAnswers || {};
+      stats = saved.stats || { correct: 0, wrong: 0 };
+    } else {
+      currentQuestions = questions.slice(start, end).map((q, i) => normalizeQuestion(q, start + i));
+      currentIndex = 0;
+      solvedIndex = -1;
+      userAnswers = {};
+      stats = { correct: 0, wrong: 0 };
+      saveState();
+    }
+
+    document.getElementById("menuContainer").style.display = "none";
+    document.getElementById("quizContainer").style.display = "block";
+    document.getElementById("headerSubject").textContent = BASE_SUBJECT;
+    loadQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  function getQuestionTitle(q) {
+    const cleanQ = String(q.q || "").replace(/^\s*Soru-\d+\s*:\s*/i, "");
+    return `Soru-${q.originalNo} : ${cleanQ}`;
+  }
+
+  function loadQuestion() {
+    const q = currentQuestions[currentIndex];
+    const progress = ((currentIndex + 1) / currentQuestions.length) * 100;
+
+    document.getElementById("progressBar").style.width = progress + "%";
+    document.getElementById("footerLeft").textContent = `Kalan: ${Math.max(currentQuestions.length - (currentIndex + 1), 0)}`;
+    document.getElementById("footerRight").textContent = `${currentIndex + 1} / ${currentQuestions.length}`;
+    document.getElementById("questionText").textContent = getQuestionTitle(q);
+
+    const retryBadge = document.getElementById("retryBadge");
+    retryBadge.style.display = q.isRetry ? "block" : "none";
+
+    const optArea = document.getElementById("optionsArea");
+    const expArea = document.getElementById("explanationArea");
+    optArea.innerHTML = "";
+    expArea.style.display = "none";
+    expArea.innerHTML = "";
+
+    const letters = ["A", "B", "C", "D", "E"];
+
+    q.o.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.innerHTML = `<strong>${letters[idx]})</strong> ${opt}`;
+
+      if (currentIndex <= solvedIndex) {
+        btn.disabled = true;
+        const userChoice = userAnswers[currentIndex];
+
+        if (idx === userChoice) {
+          if (userChoice === q.c) {
+            btn.classList.add("correct");
+            btn.innerHTML += ` <span class="tick show">✔</span>`;
+          } else {
+            btn.classList.add("wrong");
+          }
+        }
+
+        if (wrongQuestionsMode) {
+          if (idx === q.c) {
+            btn.classList.add("correct");
+            btn.innerHTML += ` <span class="tick show">✔</span>`;
+          }
+          expArea.innerHTML = `<strong>Açıklama:</strong> ${String(q.e || "").replace(/^\s*Açıklama\s*:\s*/i, "")}`;
+          expArea.style.display = "block";
+        } else {
+          if (userChoice === q.c) {
+            expArea.innerHTML = `<strong>Açıklama:</strong> ${String(q.e || "").replace(/^\s*Açıklama\s*:\s*/i, "")}`;
+            expArea.style.display = "block";
+          } else if (q.isRetry) {
+            if (idx === q.c) {
+              btn.classList.add("correct");
+              btn.innerHTML += ` <span class="tick show">✔</span>`;
+            }
+            expArea.innerHTML = `<strong>Açıklama:</strong> ${String(q.e || "").replace(/^\s*Açıklama\s*:\s*/i, "")}`;
+            expArea.style.display = "block";
+          }
+        }
+      } else {
+        btn.onclick = () => selectOption(idx);
+      }
+
+      optArea.appendChild(btn);
+    });
+
+    document.getElementById("prevBtn").style.visibility = currentIndex > 0 ? "visible" : "hidden";
+    document.getElementById("nextBtn").style.visibility = currentIndex <= solvedIndex ? "visible" : "hidden";
+  }
+
+  function selectOption(idx) {
+    const q = currentQuestions[currentIndex];
+    const isCorrect = idx === q.c;
+
+    userAnswers[currentIndex] = idx;
+    solvedIndex = Math.max(solvedIndex, currentIndex);
+
+    if (isCorrect) {
+      stats.correct++;
+      q.answeredCorrectly = true;
+    } else {
+      stats.wrong++;
+
+      if (wrongQuestionsMode) {
+        // Yanlış Yapılan Sorular modunda soru yeniden eklenmez.
+      } else {
+        addWrongQuestionToPool(q);
+
+        if (!q.isRetry) {
+          const retryQuestion = {
+            ...q,
+            isRetry: true,
+            retryFrom: q.originalNo,
+            retryCount: 1
+          };
+
+          const insertIndex = Math.min(currentIndex + 5, currentQuestions.length);
+          currentQuestions.splice(insertIndex, 0, retryQuestion);
+        }
+      }
+    }
+
+    saveState();
+    loadQuestion();
+  }
+
+  function saveState() {
+    localStorage.setItem(currentSetKey, JSON.stringify({
+      currentQuestions,
+      currentIndex,
+      solvedIndex,
+      userAnswers,
+      stats
+    }));
+  }
+
+  function goForward() {
+    if (currentIndex < solvedIndex) {
+      currentIndex = solvedIndex + 1;
+    } else if (currentIndex < currentQuestions.length - 1) {
+      currentIndex++;
+    } else {
+      return showMenu();
+    }
+
+    saveState();
+    loadQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  function goBack() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      saveState();
+      loadQuestion();
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function showMenu() {
+    wrongQuestionsMode = false;
+    document.getElementById("headerSubject").textContent = BASE_SUBJECT;
+    document.getElementById("quizContainer").style.display = "none";
+    document.getElementById("menuContainer").style.display = "block";
+    initMenu();
+    window.scrollTo(0, 0);
+  }
+
+  function clearAllStatistics() {
+    if (confirm("Tüm veriler sıfırlansın mı?")) {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(storagePrefix())) localStorage.removeItem(k);
+      });
+      initMenu();
+    }
+  }
+
+  function resetCurrentSet() {
+    if (confirm("Bu deneme sıfırlansın mı?")) {
+      localStorage.removeItem(currentSetKey);
+      showMenu();
+    }
+  }
+
+  initMenu();
+</script>
+
+<script>
+function shuffleAllQuestions() {
+  if (!confirm("Tüm sorular ve şıkları karıştırılsın mı?")) return;
+
+  questions.forEach(q => {
+    const correct = q.o[q.c];
+    for (let i = q.o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [q.o[i], q.o[j]] = [q.o[j], q.o[i]];
+    }
+    q.c = q.o.findIndex(x => x === correct);
+  });
+
+  for (let i = questions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [questions[i], questions[j]] = [questions[j], questions[i]];
+  }
+
+  if (typeof storagePrefix === "function") {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(storagePrefix())) localStorage.removeItem(k);
+    });
+  }
+
+  alert("Sorular karıştırıldı!");
+  if (typeof initMenu === "function") initMenu();
+}
+
+function printExam() {
+  const examTitle = (document.getElementById('mainTitle')?.textContent || document.title || 'Sınav').trim();
+  let html = '<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>GYS Deneme Sınavları</title><style>' +
+    '@page { size: A4; margin: 14mm; }' +
+    'body { font-family: Arial, sans-serif; color:#000; line-height:1.45; font-size:12pt; }' +
+    'h1 { text-align:center; font-size:18pt; margin:0 0 8mm; }' +
+    '.meta { margin-bottom:8mm; font-size:11pt; }' +
+    '.meta div { margin: 3mm 0; }' +
+    '.question { margin-bottom:6mm; page-break-inside: avoid; }' +
+    '.qtext { font-weight:bold; white-space: pre-line; }' +
+    '.options { margin-top:2mm; margin-left:6mm; }' +
+    '.options div { margin:1.4mm 0; white-space: pre-line; }' +
+    '.answer-key { page-break-before: always; margin-top: 8mm; }' +
+    '.answer-key h2 { text-align:center; font-size:16pt; margin:0 0 6mm; }' +
+    '.answer-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap: 3mm 8mm; font-size:11pt; }' +
+    '.answer-item { padding:2mm 0; border-bottom:1px solid #ccc; }' +
+    '</style></head><body>' +
+    '<h1>' + examTitle + '</h1>' +
+    '<div class="meta"><div>Adı Soyadı: _________________________________</div><div>Tarih: ____ / ____ / ________</div><div>İmza: _________________________________</div></div>';
+
+  questions.forEach((q, i) => {
+    const labels = ['A', 'B', 'C', 'D', 'E'];
+    html += '<div class="question"><div class="qtext">Soru-' + (i + 1) + ': ' + q.q + '</div><div class="options">';
+    q.o.forEach((opt, idx) => {
+      html += '<div>' + labels[idx] + ') ' + opt + '</div>';
+    });
+    html += '</div></div>';
+  });
+
+  html += '<div class="answer-key"><h2>Cevap Anahtarı</h2><div class="answer-grid">';
+  questions.forEach((q, i) => {
+    const labels = ['A', 'B', 'C', 'D', 'E'];
+    const correct = labels[q.c] || '';
+    html += '<div class="answer-item">' + (i + 1) + '. Soru: ' + correct + '</div>';
+  });
+  html += '</div></div></body></html>';
+
+  const w = window.open('', '_blank', 'width=900,height=700');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 250);
+}
+
+</script>
+
+
+<button onclick="printExam()" id="printExamBtn" style="position:fixed;top:10px;right:10px;z-index:10000;background:#111;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:bold;">🖨 Yazdır</button>
+</body>
+</html>
